@@ -137,6 +137,11 @@ input[type=range]{-webkit-appearance:none;appearance:none;height:6px;border-radi
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--yellow);cursor:pointer;border:2px solid #1b1b1b}
 .oee-out{font-family:var(--font-head);font-size:64px;line-height:1;color:var(--yellow);text-align:center}
 .oee-cap{text-align:center;color:var(--chalk-dim);font-size:13px}
+.oee-inputs{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin-bottom:10px}
+.oee-in{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--chalk-dim)}
+.oee-in input{background:rgba(0,0,0,.25);color:var(--chalk);border:2px solid var(--chalk-faint);border-radius:8px;padding:7px 9px;font-family:var(--font-head);font-size:17px}
+.oee-rates{display:flex;justify-content:space-around;text-align:center;font-size:12.5px;color:var(--chalk-dim);margin:4px 0 2px;border-top:1.5px dashed var(--chalk-faint);padding-top:8px}
+.oee-rates b{display:block;font-family:var(--font-head);font-size:26px;color:var(--blue);margin-top:2px}
 
 /* checklist (T5) */
 .chk{display:flex;align-items:center;gap:12px;padding:9px 12px;margin:7px 0;border:2px dashed var(--chalk-faint);border-radius:10px;cursor:pointer;font-size:16px;transition:.15s}
@@ -257,6 +262,23 @@ body.pen-active #penBar{display:flex}
   .fab{width:50px;height:50px;font-size:21px}
   .popover{left:50%;transform:translateX(-50%);right:auto;width:min(320px,92vw);top:auto !important;bottom:84px}
 }
+/* ---- 平板 / 觸控優化（iPad 直式橫式皆適用）---- */
+button,.opt,.navItem,.tab,.dot,.node,.chk,.brick,.fab,.chalk-stick,input[type=range]{touch-action:manipulation}
+.dot{width:16px;height:16px}
+.dots{gap:10px}
+@media (pointer:coarse){
+  *{-webkit-tap-highlight-color:rgba(255,230,109,.22)}
+  .cbtn{padding:9px 18px}
+  .cbtn.sm{padding:7px 14px;font-size:16px}
+  .opt{padding:12px 16px;font-size:15px}
+  .tab{font-size:19px;padding:8px 16px 11px}
+  .navItem{padding:12px 12px}
+  .dot{width:22px;height:22px}
+  .node{padding:10px 16px;font-size:18px}
+  .chk{padding:13px 14px}
+  .fab{width:62px;height:62px}
+  .chalk-stick{width:34px;height:34px}
+}
 ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:rgba(244,241,231,.25);border-radius:8px}
 </style>
 </head>
@@ -363,6 +385,8 @@ const TOPICS = [
       {q:'MES 後台要正常運作，下列何者應「最先」完成設定？',o:['直接開立工單','帳號與權限（使用者／角色）管理','列印生產日報表','現場平板報工'],a:1,e:'先有帳號權限與基本資料，才能往上做派工與報工。'},
       {q:'下列哪一組屬於後台「基本資料」設定？',o:['材料、產品、設備／工作台、參數','首件檢查結果','OEE 數值','模具庫位移動紀錄'],a:0,e:'基本資料是工廠人事物的主檔，是數位地基。'},
       {q:'前台會用到的「不良原因」下拉選項，是在哪裡設定的？',o:['前台報工畫面臨時打字','後台 基本資料－選單管理','設備保養單','看板設定'],a:1,e:'選單管理統一維護下拉選項，前台直接選用。'},
+      {q:'MES 中，使用者是如何取得操作權限的？',o:['每次登入手動勾選','綁定一個已設好權限的「角色」','由系統隨機指派','完全不用設定'],a:1,e:'角色管理裡設定該角色可用功能，使用者綁定角色即套用權限。'},
+      {q:'「角色／權限設定」通常由誰負責？',o:['現場作業員','公司系統管理員','客戶','設備供應商'],a:1,e:'手冊載明：由公司系統管理員操作。'},
     ]
   },
   {
@@ -381,6 +405,8 @@ const TOPICS = [
       {q:'生管人員按下「投產」後，代表什麼？',o:['工單作廢','現場人員可開始生產，報工畫面看得到該生產批','自動完工','刪除生產批'],a:1,e:'投產＝開工授權，現場報工才看得到資料。'},
       {q:'「建立生產批」主要決定什麼？',o:['是否拆批生產與每批數量','員工薪資','客戶名稱','設備保養週期'],a:0,e:'依生產數量決定拆批與各批數量。'},
       {q:'下列何種情況「可以撤單」？',o:['生產中隨時都可','工單＝新開立，或生產批＝中止／完工','已完工就自動撤單','只要管理員想撤就行'],a:1,e:'撤單有狀態限制，需先中止或結單生產批。'},
+      {q:'工單的「完工數量」指的是？',o:['第一站入站數量','工單最後一站報工出站的累計數量','預計產量','不良品數'],a:1,e:'完工數量＝工單最後一站報工出站的累計數量。'},
+      {q:'生產批「預計生產時間」如何計算？',o:['(標準工時 ÷ 生產批量) × 預計產量','工時 ÷ 人數','預計產量 × 單價','固定 8 小時'],a:0,e:'手冊公式：預計生產時間 =(標準工時/生產批量)×預計產量。'},
     ]
   },
   {
@@ -389,9 +415,11 @@ const TOPICS = [
     note:'用 OEE 計算器讓學生親手拉看看：三個率任何一項掉，OEE 就明顯下降。連結「必考題」投影片。',
     viz:{type:'oee'},
     quiz:[
-      {q:'整體設備效率 OEE 的計算方式是？',o:['稼動率 ＋ 良率','稼動率 × 表現 × 良率','產量 ÷ 工時','良率 ÷ 稼動率'],a:1,e:'OEE = 稼動率(Availability) × 表現(Performance) × 良率(Quality)。'},
+      {q:'整體設備效率 OEE 的計算方式是？',o:['稼動率 ＋ 良率','稼動率 × 產能效率 × 良率','產量 ÷ 工時','良率 ÷ 稼動率'],a:1,e:'手冊定義：平均OEE = 稼動率 × 產能效率 × 良率（三者相乘）。'},
       {q:'電子看板（戰情中心）的特性是？',o:['只能列印紙本','依設定時間自動輪播現場狀況','需人工手動換頁','只有老闆能看'],a:1,e:'看板會依設定時間自動輪播多個面板。'},
       {q:'「生產履歷查詢」屬於哪一類功能？',o:['帳號權限','現場資訊查詢／報表','模具保養','工單開立'],a:1,e:'屬於現場資訊查詢，用來回溯歷史生產資訊。'},
+      {q:'手冊中「平均稼動（稼動率）」怎麼算？',o:['良品數 ÷ 生產數量','生產工時 ÷（生產工時＋停工時）','標準工時 ÷ 生產批量','已報工 ÷ 預計產量'],a:1,e:'平均稼動 = 生產工時 ÷(生產工時＋停工時)×100%。'},
+      {q:'下列何者屬於「統計圖表／報表」？',o:['不良發生狀況、設備生產良率、直通率報表','使用者管理','模具庫位移動','上模／下模'],a:0,e:'這些都是現場資訊查詢的統計圖表與報表。'},
     ]
   },
   {
@@ -403,16 +431,20 @@ const TOPICS = [
       {q:'前台現場操作員報工，主要使用什麼裝置？',o:['桌上型電腦','行動平板','傳真機','紙本表單'],a:1,e:'前台大多以平板登入報工。'},
       {q:'「線上重工」是什麼意思？',o:['直接報廢產品','把瑕疵品退回上一站製程重新製作','加班生產','更換模具'],a:1,e:'重工＝退回上一站重做，並輸入退回製程、原因與數量。'},
       {q:'出站回報時，下列何者「必填」？',o:['客戶生日','超時原因（若超時）與良品／不良品數','設備購買日期','倉庫面積'],a:1,e:'回報良品/不良品數（含原因），超時需填超時原因。'},
+      {q:'平板上的「作業指導書／工程圖（ESOP）」何時用到？',o:['報工時開啟，查看該產品製程的指導書/工程圖','只有下班能看','列印發票','設定薪資'],a:0,e:'ESOP 綁定產品與製程，平板報工時可開啟對應作業指導書/工程圖。'},
+      {q:'生產批中途離場或狀況中斷，前台回報什麼？',o:['完工','WIP（在製暫停）','撤單','報廢'],a:1,e:'中途離場/其他狀況，前台回報 WIP。'},
     ]
   },
   {
     id:'t5', no:'5', zone:'前台', title:'生產前置作業', sub:'開工前的標準儀式',
     slides:[11], info:'assets/資訊圖表_5_前台_生產前置作業.jpg',
     note:'用檢核清單呈現「前置全部完成才可投產」。提醒前置動作選項由後台選單管理維護。',
-    viz:{type:'check', items:['上模 / 下模','調機','清料管','前置檢驗結果回報']},
+    viz:{type:'check', items:['上模','下模','調機','現度樣品確認','模仁確認','啟始件確認']},
     quiz:[
-      {q:'下列何者屬於「生產前置作業」？',o:['上下模、調機、清料管','開立工單','列印生產日報','設定使用者權限'],a:0,e:'前置作業是投產前的準備動作與檢核。'},
+      {q:'下列何者屬於「生產前置作業」？',o:['上模、下模、調機、現度樣品確認','開立工單','列印生產日報','設定使用者權限'],a:0,e:'前置作業＝投產前準備（上模/下模/調機/現度樣品確認/模仁確認/啟始件確認）。'},
       {q:'前台的「生產前置作業動作」選項，在哪裡維護？',o:['後台 基本資料－選單管理','前台臨時新增','設備異常單','看板設定'],a:0,e:'前置動作、回報結果等選項由後台選單管理設定。'},
+      {q:'下列哪一組才是手冊中實際的「前置作業」按鈕？',o:['上模、下模、調機、現度樣品確認、模仁確認、啟始件確認','開立工單、投產、完工','首件、巡檢、報廢','點檢、保養、維修'],a:0,e:'手冊明列前置按鈕：上模、下模、調機、現度樣品確認、模仁確認、啟始件確認。'},
+      {q:'前置作業完成後，現場接著做什麼？',o:['直接下班','進入量產報工（入站／出站）','刪除工單','設定權限'],a:1,e:'前置作業是量產前準備，完成後才進入正式報工。'},
     ]
   },
   {
@@ -423,6 +455,8 @@ const TOPICS = [
     quiz:[
       {q:'現場品質檢驗主要有哪兩種作業？',o:['首件檢查 與 日常巡檢','上模 與 下模','投產 與 撤單','點檢 與 保養'],a:0,e:'首件檢查＋日常巡檢構成現場品質防線。'},
       {q:'檢出不良品時，現場要記錄什麼？',o:['只要記數量','不良原因 與 不良數量','客戶電話','設備型號'],a:1,e:'需同時記錄不良原因與不良數量。'},
+      {q:'前台要選的「不良原因」清單在哪維護？',o:['後台 基本資料－選單管理（不良原因）','前台臨時輸入','設備異常單','工單管理'],a:0,e:'不良原因由後台選單管理（不良原因）設定，前台選用。'},
+      {q:'「檢驗項目、品管類別檢驗項目」屬於哪一區設定？',o:['後台 品檢資料設定','前台報工','看板設定','倉庫儲位'],a:0,e:'品檢資料設定含檢驗項目、品管類別檢驗項目、資料收集設定。'},
     ]
   },
   {
@@ -434,6 +468,8 @@ const TOPICS = [
       {q:'模具要能在前台報工使用，狀態必須是？',o:['維修中','可用','報廢','未建檔'],a:1,e:'狀態為「可用」的模具才能於前台報工選用。'},
       {q:'設備／模具的日常把關，靠哪些單據？',o:['點檢（點檢項目）＋異常單＋保養／維修單','只有工單','只有報表','薪資單'],a:0,e:'點檢、異常單、保養/維修單共同維護設備與模具。'},
       {q:'「移動記錄查詢」主要追蹤什麼？',o:['人員出勤','模具庫位移動','原料價格','客戶訂單'],a:1,e:'追蹤模具在不同庫位之間的移動紀錄。'},
+      {q:'射出成型時，模具「產量」如何計算？',o:['依模穴數計算（射出站時＝模穴數）','固定 1 件','依工時','依人數'],a:0,e:'產量會根據模穴數計算，射出站時＝模穴數。'},
+      {q:'設備的「保養／維修單」在哪裡編輯？',o:['後台直接編輯','後台僅檢視，編輯需到前台操作','客戶端','不能編輯'],a:1,e:'手冊載明：後台僅檢視單據內容，編輯需至前台操作。'},
     ]
   },
 ];
@@ -678,21 +714,31 @@ function vizFlow(el,v){
   });
 }
 function vizOEE(el){
+  const F=[['prod','生產工時(分)',420],['stop','停工時(分)',60],['qty','生產數量(件)',500],['good','良品數(件)',485],['std','標準工時(分/整批)',400],['lot','生產批量(件)',500]];
   el.innerHTML=`
-   <p class="dim" style="font-size:13.5px;margin:0 0 6px">拉動三個率，看 OEE 怎麼算出來：<b style="color:var(--chalk)">OEE = 稼動率 × 表現 × 良率</b></p>
-   ${['稼動率','表現','良率'].map((k,i)=>`
-     <div class="slider-row"><span>${k}</span>
-       <input type="range" min="40" max="100" value="${[90,85,98][i]}" data-oee="${i}">
-       <span data-ov="${i}" style="color:var(--yellow);text-align:right">${[90,85,98][i]}%</span></div>`).join('')}
-   <div class="oee-out" id="oeeOut">—</div><div class="oee-cap">整體設備效率 OEE</div>`;
+   <p class="dim" style="font-size:13.5px;margin:0 0 8px">手冊公式版：輸入現場數據，依手冊公式算出三率與 OEE 👇</p>
+   <div class="oee-inputs">${F.map(([k,lbl,v])=>`<label class="oee-in"><span>${lbl}</span><input type="number" min="0" inputmode="numeric" data-k="${k}" value="${v}"></label>`).join('')}</div>
+   <div class="oee-rates">
+     <div>稼動率<b data-r="a">—</b><span style="font-size:11px">生產工時÷(生產工時＋停工)</span></div>
+     <div>產能效率<b data-r="p">—</b><span style="font-size:11px">(標準工時/批量)÷(生產工時/數量)</span></div>
+     <div>良率<b data-r="q">—</b><span style="font-size:11px">良品數÷生產數量</span></div>
+   </div>
+   <div class="oee-out" id="oeeOut">—</div><div class="oee-cap">整體設備效率 OEE ＝ 稼動率 × 產能效率 × 良率</div>`;
+  const g=k=>+el.querySelector(`[data-k="${k}"]`).value;
+  const pct=x=>(isFinite(x)?(x*100).toFixed(1):'0.0')+'%';
   const calc=()=>{
-    const vs=[...el.querySelectorAll('[data-oee]')].map(r=>+r.value);
-    el.querySelectorAll('[data-ov]').forEach((s,i)=>s.textContent=vs[i]+'%');
-    const oee=(vs[0]/100*vs[1]/100*vs[2]/100*100);
-    const out=el.querySelector('#oeeOut');out.textContent=oee.toFixed(1)+'%';
-    out.style.color = oee>=85?'var(--green)':oee>=60?'var(--yellow)':'var(--pink)';
+    const prod=g('prod'),stop=g('stop'),qty=g('qty'),good=g('good'),std=g('std'),lot=g('lot');
+    const a = prod+stop>0 ? prod/(prod+stop) : 0;
+    const q = qty>0 ? good/qty : 0;
+    const p = (lot>0 && prod>0 && qty>0) ? (std/lot)/(prod/qty) : 0;
+    const oee=a*p*q;
+    el.querySelector('[data-r="a"]').textContent=pct(a);
+    el.querySelector('[data-r="p"]').textContent=pct(p);
+    el.querySelector('[data-r="q"]').textContent=pct(q);
+    const out=el.querySelector('#oeeOut');out.textContent=pct(oee);
+    out.style.color = oee>=.85?'var(--green)':oee>=.6?'var(--yellow)':'var(--pink)';
   };
-  el.querySelectorAll('[data-oee]').forEach(r=>r.oninput=calc);calc();
+  el.querySelectorAll('[data-k]').forEach(i=>i.oninput=calc);calc();
 }
 function vizReport(el){
   el.innerHTML=`<p class="dim" style="font-size:13.5px;margin:0 0 8px">模擬現場一筆報工：入站 → 生產 → 出站回報 👇</p>
