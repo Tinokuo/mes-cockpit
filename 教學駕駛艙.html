@@ -1,0 +1,857 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MES 教學駕駛艙 ｜ 黑板粉筆風</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Gochi+Hand&display=swap" rel="stylesheet">
+<style>
+:root{
+  --board:#18382c; --board-d:#0f261d; --board-l:#1f4435;
+  --chalk:#f4f1e7; --chalk-dim:rgba(244,241,231,.66); --chalk-faint:rgba(244,241,231,.32);
+  --yellow:#ffe66d; --pink:#ff93a6; --blue:#8fd3ff; --green:#a9e6a1; --orange:#ffc07a;
+  --wood:#6e4a29; --wood-d:#4e3219;
+  --font-head:'Patrick Hand','DFKai-SB','KaiTi','標楷體','Noto Sans TC',sans-serif;
+  --font-body:'Noto Sans TC','Microsoft JhengHei','PingFang TC',sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;font-family:var(--font-body);color:var(--chalk);
+  background:
+    radial-gradient(120% 130% at 50% -10%, var(--board-l), var(--board) 45%, var(--board-d) 100%);
+  overflow:hidden;letter-spacing:.3px;
+}
+/* chalk-dust grain overlay */
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.07;mix-blend-mode:screen;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+}
+/* board vignette / worn edges */
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:1;
+  box-shadow:inset 0 0 160px 30px rgba(0,0,0,.55);
+  border:14px solid #3a2a18;
+  border-image:linear-gradient(135deg,#7a542f,#3a2616 60%,#5b3c20) 1;
+}
+h1,h2,h3,.head{font-family:var(--font-head);font-weight:400;letter-spacing:1px}
+.chalk{ text-shadow:0 0 1px rgba(255,255,255,.45), 0 0 6px rgba(255,255,255,.05);}
+.dim{color:var(--chalk-dim)}
+
+/* layout */
+#app{position:relative;z-index:2;display:grid;grid-template-columns:264px 1fr;grid-template-rows:auto 1fr;
+  grid-template-areas:"top top" "side main";height:100vh}
+header{grid-area:top;display:flex;align-items:center;gap:18px;padding:14px 26px;border-bottom:2px dashed var(--chalk-faint)}
+header .logo{font-family:var(--font-head);font-size:30px;line-height:1;white-space:nowrap}
+header .logo b{color:var(--yellow)}
+header .sub{font-size:13px;color:var(--chalk-dim);margin-top:2px;white-space:nowrap}
+header .spacer{flex:1}
+
+/* mode toggle */
+.mode{display:flex;align-items:center;gap:10px;font-family:var(--font-head);font-size:18px;white-space:nowrap;flex-shrink:0}
+.switch{--w:84px;position:relative;width:var(--w);height:34px;border:2px solid var(--chalk-dim);border-radius:20px;cursor:pointer;background:rgba(0,0,0,.18)}
+.switch .knob{position:absolute;top:2px;left:2px;width:38px;height:26px;border-radius:16px;background:var(--yellow);color:#1b1b1b;
+  display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;transition:left .25s cubic-bezier(.7,-0.2,.3,1.4);font-family:var(--font-body)}
+body[data-mode="student"] .switch .knob{left:calc(var(--w) - 40px);background:var(--blue)}
+.mode .lbl{min-width:62px;text-align:center}
+
+/* sidebar */
+nav{grid-area:side;border-right:2px dashed var(--chalk-faint);padding:16px 12px;overflow:auto}
+nav .grp{font-family:var(--font-head);font-size:15px;color:var(--chalk-dim);margin:14px 8px 6px;letter-spacing:2px}
+.navItem{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:none;border:none;color:var(--chalk);
+  font-family:var(--font-body);font-size:15px;padding:9px 10px;border-radius:140px 12px 120px 12px/12px 110px 12px 140px;cursor:pointer;transition:.15s}
+.navItem:hover{background:rgba(255,255,255,.06)}
+.navItem.active{background:rgba(255,230,109,.13);box-shadow:inset 0 0 0 1.5px var(--chalk-faint)}
+.navItem .n{font-family:var(--font-head);color:var(--yellow);min-width:22px}
+.navItem.active .n{color:var(--pink)}
+.navItem small{display:block;color:var(--chalk-faint);font-size:11px}
+
+/* main */
+main{grid-area:main;overflow:auto;padding:22px 30px 60px}
+.stageTitle{font-family:var(--font-head);font-size:34px;margin:0 0 2px;display:flex;align-items:baseline;gap:14px}
+.stageTitle .tag{font-size:15px;padding:2px 12px;border:1.5px dashed var(--chalk-dim);border-radius:40px 8px 40px 8px/8px 40px 8px 40px;color:var(--yellow)}
+.stageSub{color:var(--chalk-dim);margin:0 0 16px}
+
+/* tabs */
+.tabs{display:flex;gap:10px;margin:6px 0 18px;flex-wrap:wrap}
+.tab{font-family:var(--font-head);font-size:18px;color:var(--chalk-dim);background:none;border:none;cursor:pointer;padding:6px 14px 9px;position:relative}
+.tab.active{color:var(--chalk)}
+.tab.active::after{content:"";position:absolute;left:6px;right:6px;bottom:2px;height:6px;
+  background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='8'><path d='M2 5 Q30 1 60 4 T118 4' stroke='%23ffe66d' stroke-width='2.4' fill='none' stroke-linecap='round'/></svg>") no-repeat center/100% 100%}
+.panel{display:none;animation:fade .35s ease}
+.panel.show{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* chalk box */
+.box{border:2px solid var(--chalk-dim);border-radius:255px 14px 225px 14px/14px 225px 14px 255px;padding:18px 20px;background:rgba(0,0,0,.14)}
+.box.alt{border-radius:14px 220px 14px 255px/220px 14px 255px 14px}
+
+/* carousel */
+.carousel{display:grid;grid-template-columns:1fr;gap:12px}
+.stage-img{position:relative;border:2px solid var(--chalk-faint);border-radius:10px;overflow:hidden;background:#0c1f18;box-shadow:0 14px 40px rgba(0,0,0,.45)}
+.stage-img img{display:block;width:100%;height:auto}
+.carBar{display:flex;align-items:center;justify-content:center;gap:16px;font-family:var(--font-head);font-size:20px}
+.dots{display:flex;gap:8px}
+.dot{width:13px;height:13px;border-radius:50%;border:2px solid var(--chalk-dim);background:none;cursor:pointer;padding:0}
+.dot.on{background:var(--yellow);border-color:var(--yellow)}
+
+/* chalk buttons */
+.cbtn{font-family:var(--font-head);font-size:19px;color:var(--chalk);background:rgba(0,0,0,.18);
+  border:2px solid var(--chalk-dim);border-radius:140px 10px 130px 10px/10px 120px 10px 150px;
+  padding:7px 18px;cursor:pointer;transition:.15s}
+.cbtn:hover{background:rgba(255,255,255,.08);transform:translateY(-1px) rotate(-.4deg);box-shadow:0 0 14px rgba(255,255,255,.12)}
+.cbtn:active{transform:translateY(1px)}
+.cbtn.sm{font-size:15px;padding:4px 12px}
+.cbtn.y{border-color:var(--yellow);color:var(--yellow)}
+.cbtn.p{border-color:var(--pink);color:var(--pink)}
+.cbtn.b{border-color:var(--blue);color:var(--blue)}
+
+/* viz + quiz two-col */
+.duo{display:grid;grid-template-columns:1.15fr .85fr;gap:18px;align-items:start}
+@media(max-width:1100px){.duo{grid-template-columns:1fr}}
+.secLbl{font-family:var(--font-head);font-size:22px;margin:0 0 10px;color:var(--chalk)}
+.secLbl .ic{margin-right:8px}
+
+/* flow nodes */
+.flow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.node{font-family:var(--font-head);font-size:17px;padding:8px 14px;border:2px solid var(--chalk-dim);
+  border-radius:120px 10px 120px 10px/10px 120px 10px 120px;cursor:pointer;transition:.15s;background:rgba(0,0,0,.12)}
+.node:hover{background:rgba(255,255,255,.07)}
+.node.sel{border-color:var(--yellow);color:var(--yellow);box-shadow:0 0 12px rgba(255,230,109,.25)}
+.arrow{color:var(--chalk-faint);font-size:22px}
+.detail{margin-top:12px;min-height:48px;color:var(--chalk-dim);font-size:14.5px;line-height:1.7}
+.detail b{color:var(--chalk)}
+
+/* stacked bricks (T1) */
+.brick{font-family:var(--font-head);font-size:18px;padding:12px 16px;margin:6px 0;border:2px solid var(--chalk-dim);
+  border-radius:8px;cursor:pointer;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(0,0,0,.12));transition:.15s}
+.brick:hover{transform:translateX(4px)}
+.brick.sel{border-color:var(--green);color:var(--green)}
+.brick .step{color:var(--pink);margin-right:8px}
+
+/* OEE calc (T3) */
+.slider-row{display:grid;grid-template-columns:90px 1fr 56px;gap:12px;align-items:center;margin:10px 0;font-family:var(--font-head);font-size:18px}
+input[type=range]{-webkit-appearance:none;appearance:none;height:6px;border-radius:5px;background:rgba(255,255,255,.18);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--yellow);cursor:pointer;border:2px solid #1b1b1b}
+.oee-out{font-family:var(--font-head);font-size:64px;line-height:1;color:var(--yellow);text-align:center}
+.oee-cap{text-align:center;color:var(--chalk-dim);font-size:13px}
+
+/* checklist (T5) */
+.chk{display:flex;align-items:center;gap:12px;padding:9px 12px;margin:7px 0;border:2px dashed var(--chalk-faint);border-radius:10px;cursor:pointer;font-size:16px;transition:.15s}
+.chk:hover{background:rgba(255,255,255,.05)}
+.chk .mk{width:26px;height:26px;border:2px solid var(--chalk-dim);border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:var(--font-head);color:var(--green)}
+.chk.on{border-color:var(--green);color:var(--green)}
+.chk.on .mk{border-color:var(--green)}
+.progress{height:14px;border:2px solid var(--chalk-dim);border-radius:10px;overflow:hidden;margin-top:8px}
+.progress i{display:block;height:100%;width:0;background:repeating-linear-gradient(45deg,var(--green),var(--green) 8px,rgba(169,230,161,.6) 8px,rgba(169,230,161,.6) 16px);transition:width .3s}
+
+/* counters (T6) */
+.cnt-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:7px 0;font-size:16px}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper .v{font-family:var(--font-head);font-size:22px;min-width:34px;text-align:center;color:var(--yellow)}
+
+/* quiz */
+.q{margin:0 0 16px}
+.q .qt{font-size:15.5px;margin:0 0 9px}
+.q .qt .qn{font-family:var(--font-head);color:var(--pink);margin-right:6px}
+.opt{display:block;width:100%;text-align:left;font-family:var(--font-body);font-size:14.5px;color:var(--chalk);
+  background:rgba(0,0,0,.14);border:2px solid var(--chalk-faint);border-radius:120px 10px 120px 10px/10px 120px 10px 120px;
+  padding:9px 14px;margin:6px 0;cursor:pointer;transition:.13s}
+.opt:hover{background:rgba(255,255,255,.06)}
+.opt .k{font-family:var(--font-head);color:var(--blue);margin-right:8px}
+.opt.correct{border-color:var(--green);color:var(--green);background:rgba(169,230,161,.12)}
+.opt.wrong{border-color:var(--pink);color:var(--pink);background:rgba(255,147,166,.12)}
+.opt.locked{cursor:default}
+.explain{font-size:13.5px;color:var(--chalk-dim);margin:6px 2px 0;padding-left:10px;border-left:3px solid var(--yellow);display:none}
+.explain.show{display:block}
+.teacher-only{display:none}
+body[data-mode="teacher"] .teacher-only{display:block}
+.tnote{margin-top:6px}
+
+/* infographic */
+.info-wrap{display:flex;flex-direction:column;align-items:center;gap:10px}
+.info-wrap img{max-width:min(560px,100%);border:2px solid var(--chalk-faint);border-radius:8px;cursor:zoom-in;box-shadow:0 14px 40px rgba(0,0,0,.45)}
+
+/* home */
+.home-grid{display:grid;grid-template-columns:1.3fr .7fr;gap:20px;align-items:start}
+@media(max-width:1000px){.home-grid{grid-template-columns:1fr}}
+video{width:100%;border:2px solid var(--chalk-faint);border-radius:10px;background:#000;box-shadow:0 14px 40px rgba(0,0,0,.5)}
+.ytbox{position:relative;width:100%;aspect-ratio:16/9;border:2px solid var(--chalk-faint);border-radius:10px;overflow:hidden;background:#000;box-shadow:0 14px 40px rgba(0,0,0,.5)}
+.ytbox iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.ytph{border:2px dashed var(--chalk-faint);border-radius:10px;padding:28px 20px;text-align:center;font-family:var(--font-head);font-size:22px;color:var(--chalk);line-height:1.5}
+.ytin{flex:1;min-width:220px;background:rgba(0,0,0,.25);color:var(--chalk);border:2px solid var(--chalk-faint);border-radius:10px;padding:9px 12px;font-family:var(--font-body);font-size:13px}
+code{font-family:ui-monospace,Consolas,monospace;background:rgba(0,0,0,.3);padding:1px 6px;border-radius:5px;color:var(--yellow)}
+.tp-list{display:grid;gap:9px}
+.tp-list .navItem{border-radius:140px 12px 120px 12px/12px 110px 12px 140px}
+
+/* floating tools */
+#tools{position:fixed;right:18px;top:50%;transform:translateY(-50%);z-index:30;display:flex;flex-direction:column;gap:14px}
+.fab{width:60px;height:60px;border-radius:50%;border:2px solid var(--chalk);background:rgba(15,38,29,.9);
+  color:var(--chalk);font-size:26px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.5);transition:.15s;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.fab small{font-family:var(--font-head);font-size:11px;color:var(--chalk-dim)}
+.fab:hover{transform:scale(1.08) rotate(-3deg);border-color:var(--yellow);color:var(--yellow)}
+.fab.on{border-color:var(--yellow);color:var(--yellow);box-shadow:0 0 18px rgba(255,230,109,.4)}
+
+.popover{position:fixed;right:92px;z-index:31;width:300px;background:linear-gradient(180deg,var(--board-l),var(--board-d));
+  border:2px solid var(--chalk-dim);border-radius:16px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.6);display:none}
+.popover.show{display:block;animation:fade .25s}
+.popover h3{margin:0 0 10px;font-size:22px;display:flex;align-items:center;gap:8px}
+.popover .x{margin-left:auto;cursor:pointer;color:var(--chalk-dim);background:none;border:none;font-size:20px}
+textarea{width:100%;height:90px;resize:vertical;background:rgba(0,0,0,.25);color:var(--chalk);border:2px solid var(--chalk-faint);
+  border-radius:10px;padding:8px;font-family:var(--font-body);font-size:13px}
+
+/* lottery */
+.lotto{font-family:var(--font-head);font-size:46px;text-align:center;color:var(--yellow);min-height:64px;
+  display:flex;align-items:center;justify-content:center;border:2px dashed var(--chalk-faint);border-radius:12px;margin:10px 0}
+.lotto.spin{color:var(--chalk-dim)}
+
+/* timer */
+.tdisp{font-family:var(--font-head);font-size:62px;text-align:center;color:var(--green);letter-spacing:3px}
+.tdisp.warn{color:var(--pink);animation:blink .6s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+.tpresets{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+
+/* pen */
+#penCanvas{position:fixed;inset:0;z-index:25;pointer-events:none}
+body.pen-active #penCanvas{pointer-events:auto;cursor:crosshair}
+#penBar{position:fixed;left:16px;top:50%;transform:translateY(-50%);z-index:33;display:none;flex-direction:column;gap:9px;align-items:center;
+  background:linear-gradient(180deg,var(--wood),var(--wood-d));border-radius:18px;padding:14px 12px;box-shadow:0 10px 30px rgba(0,0,0,.6);border:2px solid #2c1c0d;max-height:94vh;overflow:auto}
+body.pen-active #penBar{display:flex}
+#penBar .pen-lbl{font-family:var(--font-head);font-size:15px;color:#f4f1e7;margin-bottom:2px}
+.chalk-stick{width:30px;height:30px;border-radius:50%;border:3px solid rgba(0,0,0,.3);cursor:pointer;transition:.12s}
+.chalk-stick.sel{transform:scale(1.18);box-shadow:0 0 0 3px rgba(255,255,255,.5)}
+#penBar .cbtn{font-size:14px;padding:5px 10px;width:100%;text-align:center;white-space:nowrap}
+
+/* lightbox */
+#lightbox{position:fixed;inset:0;z-index:40;background:rgba(6,12,9,.92);display:none;align-items:center;justify-content:center;padding:30px;cursor:zoom-out}
+#lightbox.show{display:flex}
+#lightbox img{max-width:96%;max-height:96%;border:2px solid var(--chalk-faint);border-radius:8px}
+
+/* toast */
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(20px);z-index:50;
+  background:rgba(0,0,0,.8);border:1.5px solid var(--chalk-dim);color:var(--chalk);padding:10px 20px;border-radius:30px;
+  font-family:var(--font-head);font-size:18px;opacity:0;transition:.3s;pointer-events:none}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.pill{display:inline-block;font-family:var(--font-head);font-size:13px;padding:1px 10px;border:1.5px dashed var(--chalk-faint);border-radius:20px;color:var(--chalk-dim);margin-left:8px}
+
+/* ---- responsive: narrow viewport (preview panel / tablet / phone) ---- */
+@media(max-width:980px){
+  #app{grid-template-columns:1fr;grid-template-rows:auto auto 1fr;grid-template-areas:"top" "side" "main"}
+  header{padding:10px 16px;gap:10px}
+  header .logo{font-size:22px}
+  header .sub{display:none}
+  .mode{font-size:15px} .mode .lbl{min-width:56px}
+  nav{border-right:none;border-bottom:2px dashed var(--chalk-faint);display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:10px 12px;white-space:nowrap}
+  nav .grp{display:none}
+  .navItem{flex:0 0 auto;width:auto;padding:7px 12px}
+  .navItem small{display:none}
+  main{padding:16px 16px 96px}
+  .stageTitle{font-size:26px}
+  .duo{grid-template-columns:1fr}
+  .home-grid{grid-template-columns:1fr}
+  .info-wrap img{max-width:100%}
+  #tools{flex-direction:row;top:auto;bottom:14px;right:auto;left:50%;transform:translateX(-50%);
+    background:rgba(15,38,29,.85);border:2px solid var(--chalk-faint);border-radius:40px;padding:6px 10px}
+  .fab{width:50px;height:50px;font-size:21px}
+  .popover{left:50%;transform:translateX(-50%);right:auto;width:min(320px,92vw);top:auto !important;bottom:84px}
+}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:rgba(244,241,231,.25);border-radius:8px}
+</style>
+</head>
+<body data-mode="teacher">
+<canvas id="penCanvas"></canvas>
+
+<div id="app">
+  <header>
+    <div>
+      <div class="logo chalk">MES <b>教學駕駛艙</b></div>
+      <div class="sub">向隆 公版MES操作手冊 v7 · 黑板粉筆風課堂版</div>
+    </div>
+    <div class="spacer"></div>
+    <div class="mode">
+      <span class="lbl chalk" id="modeLbl">教師模式</span>
+      <div class="switch" id="modeSwitch" title="切換 教師 / 學生 模式"><div class="knob" id="modeKnob">師</div></div>
+    </div>
+  </header>
+
+  <nav id="nav"></nav>
+  <main id="main"></main>
+</div>
+
+<!-- floating tools -->
+<div id="tools">
+  <button class="fab" id="fabLotto" title="抽籤">🎲<small>抽籤</small></button>
+  <button class="fab" id="fabTimer" title="計時器">⏱️<small>計時</small></button>
+  <button class="fab" id="fabPen" title="畫筆">✏️<small>畫筆</small></button>
+</div>
+
+<!-- lottery popover -->
+<div class="popover" id="popLotto" style="top:14%">
+  <h3 class="chalk">🎲 隨機抽籤 <button class="x" data-close>✕</button></h3>
+  <div class="lotto" id="lottoOut">— 準備好了 —</div>
+  <div style="display:flex;gap:8px;justify-content:center;margin-bottom:10px">
+    <button class="cbtn y" id="lottoGo">抽 一 位！</button>
+    <button class="cbtn sm" id="lottoReset">重設名單</button>
+  </div>
+  <div class="dim" style="font-size:12px;margin-bottom:4px">名單（一行一位，預設座號 1–30）：</div>
+  <textarea id="lottoList"></textarea>
+  <label class="dim" style="font-size:12px;display:flex;gap:6px;align-items:center;margin-top:6px">
+    <input type="checkbox" id="lottoNoRepeat" checked> 抽過不重複
+  </label>
+</div>
+
+<!-- timer popover -->
+<div class="popover" id="popTimer" style="top:30%">
+  <h3 class="chalk">⏱️ 課堂計時器 <button class="x" data-close>✕</button></h3>
+  <div class="tdisp" id="tDisp">05:00</div>
+  <div class="tpresets">
+    <button class="cbtn sm" data-min="1">1 分</button>
+    <button class="cbtn sm" data-min="3">3 分</button>
+    <button class="cbtn sm" data-min="5">5 分</button>
+    <button class="cbtn sm" data-min="10">10 分</button>
+  </div>
+  <div class="tpresets">
+    <button class="cbtn sm" data-add="-30">−30s</button>
+    <button class="cbtn sm" data-add="30">+30s</button>
+  </div>
+  <div style="display:flex;gap:8px;justify-content:center;margin-top:6px">
+    <button class="cbtn y" id="tStart">開始</button>
+    <button class="cbtn b" id="tPause">暫停</button>
+    <button class="cbtn p" id="tReset">歸零</button>
+  </div>
+</div>
+
+<!-- pen toolbar (chalk tray) -->
+<div id="penBar">
+  <span class="pen-lbl">✏️ 粉筆</span>
+  <div class="chalk-stick sel" data-color="#f4f1e7" style="background:#f4f1e7"></div>
+  <div class="chalk-stick" data-color="#ffe66d" style="background:#ffe66d"></div>
+  <div class="chalk-stick" data-color="#ff93a6" style="background:#ff93a6"></div>
+  <div class="chalk-stick" data-color="#8fd3ff" style="background:#8fd3ff"></div>
+  <div class="chalk-stick" data-color="#a9e6a1" style="background:#a9e6a1"></div>
+  <button class="cbtn" id="penWidth" title="筆粗">● 中</button>
+  <button class="cbtn" id="penErase">🧽 橡皮擦</button>
+  <button class="cbtn" id="penClear">清除</button>
+  <button class="cbtn p" id="penClose">關閉畫筆</button>
+</div>
+
+<div id="lightbox"><img id="lbImg" alt="資訊圖表放大"></div>
+<div id="toast"></div>
+
+<script>
+/* ---------------- 設定 ---------------- */
+/* 影片一律放 YouTube（原則：靜態檔→GitHub，影片→YouTube）。把網址貼進對應引號即自動嵌入；留空則顯示暫時占位圖。watch / youtu.be / shorts 皆可。 */
+const OVERVIEW_URL = "";  /* 影片總覽（學生自學用）的 YouTube 網址 */
+const YOUTUBE_URL  = "";  /* 各課教學影片的 YouTube 網址 */
+
+/* ---------------- DATA ---------------- */
+const SLIDE = n => `assets/slides/slide_${String(n).padStart(2,'0')}.jpg`;
+const TOPICS = [
+  {
+    id:'t1', no:'1', zone:'後台', title:'系統與現場設置', sub:'建構數位工廠的地基',
+    slides:[4,5], info:'assets/資訊圖表_1_後台_系統與現場設置.jpg',
+    note:'強調「先設定、後使用」：沒有帳號權限與基本資料，後面派工、報工都動不了。請學生記住設定的先後順序。',
+    viz:{type:'stack', items:[
+      {t:'① 帳號與權限', d:'<b>使用者管理、角色管理</b>：決定誰能登入、誰能操作哪些功能。這是一切的第一步。'},
+      {t:'② 基本資料', d:'<b>材料、產品、業務夥伴、設備／工作台</b>：建立工廠的人事物主檔。'},
+      {t:'③ 產線與現場', d:'<b>工廠、產線、線別休息區段、人員姓名主檔</b>：把實體現場數位化。'},
+      {t:'④ 參數與選單', d:'<b>參數管理、異常／暫停原因、選單管理</b>：設定下拉選項（不良原因、保養類別…）供前台選用。'},
+    ]},
+    quiz:[
+      {q:'MES 後台要正常運作，下列何者應「最先」完成設定？',o:['直接開立工單','帳號與權限（使用者／角色）管理','列印生產日報表','現場平板報工'],a:1,e:'先有帳號權限與基本資料，才能往上做派工與報工。'},
+      {q:'下列哪一組屬於後台「基本資料」設定？',o:['材料、產品、設備／工作台、參數','首件檢查結果','OEE 數值','模具庫位移動紀錄'],a:0,e:'基本資料是工廠人事物的主檔，是數位地基。'},
+      {q:'前台會用到的「不良原因」下拉選項，是在哪裡設定的？',o:['前台報工畫面臨時打字','後台 基本資料－選單管理','設備保養單','看板設定'],a:1,e:'選單管理統一維護下拉選項，前台直接選用。'},
+    ]
+  },
+  {
+    id:'t2', no:'2', zone:'後台', title:'製令與任務管理', sub:'工單的生命週期與派工',
+    slides:[6], info:'assets/資訊圖表_2_後台_製令與任務管理.jpg',
+    note:'用流程圖帶學生走一遍工單狀態：新開立→生產中→完工。提醒「投產」是讓現場看得到、能報工的關鍵動作。',
+    viz:{type:'flow', steps:[
+      {t:'開立工單', d:'建立工單資料，記錄類別（母／子工單）與屬性（訂單、預生產、重工…）。狀態＝<b>新開立</b>。'},
+      {t:'建立生產批', d:'依生產數量決定<b>是否拆批</b>與每批數量（Lot001…），系統預帶加工流程。'},
+      {t:'生產排程', d:'系統計算<b>預定生產日與完成日</b>，可人工調整後再發放。'},
+      {t:'投產', d:'生管按下<b>投產</b>後，現場報工才看得到該生產批，正式開工。'},
+      {t:'報工', d:'前台入出站回報數量，後台同步看到進度。'},
+      {t:'完工 / 撤單', d:'生產數量≥預計量自動<b>完工</b>；工單＝新開立或生產批＝中止/完工才可<b>撤單</b>。'},
+    ]},
+    quiz:[
+      {q:'生管人員按下「投產」後，代表什麼？',o:['工單作廢','現場人員可開始生產，報工畫面看得到該生產批','自動完工','刪除生產批'],a:1,e:'投產＝開工授權，現場報工才看得到資料。'},
+      {q:'「建立生產批」主要決定什麼？',o:['是否拆批生產與每批數量','員工薪資','客戶名稱','設備保養週期'],a:0,e:'依生產數量決定拆批與各批數量。'},
+      {q:'下列何種情況「可以撤單」？',o:['生產中隨時都可','工單＝新開立，或生產批＝中止／完工','已完工就自動撤單','只要管理員想撤就行'],a:1,e:'撤單有狀態限制，需先中止或結單生產批。'},
+    ]
+  },
+  {
+    id:'t3', no:'3', zone:'後台', title:'看板與報表查詢', sub:'零時差的戰情中心（含 OEE）',
+    slides:[7,8], info:'assets/資訊圖表_3_後台_看板與報表查詢.jpg',
+    note:'用 OEE 計算器讓學生親手拉看看：三個率任何一項掉，OEE 就明顯下降。連結「必考題」投影片。',
+    viz:{type:'oee'},
+    quiz:[
+      {q:'整體設備效率 OEE 的計算方式是？',o:['稼動率 ＋ 良率','稼動率 × 表現 × 良率','產量 ÷ 工時','良率 ÷ 稼動率'],a:1,e:'OEE = 稼動率(Availability) × 表現(Performance) × 良率(Quality)。'},
+      {q:'電子看板（戰情中心）的特性是？',o:['只能列印紙本','依設定時間自動輪播現場狀況','需人工手動換頁','只有老闆能看'],a:1,e:'看板會依設定時間自動輪播多個面板。'},
+      {q:'「生產履歷查詢」屬於哪一類功能？',o:['帳號權限','現場資訊查詢／報表','模具保養','工單開立'],a:1,e:'屬於現場資訊查詢，用來回溯歷史生產資訊。'},
+    ]
+  },
+  {
+    id:'t4', no:'4', zone:'前台', title:'作業區工作平台', sub:'直覺化的現場報工介面',
+    slides:[9,10], info:'assets/資訊圖表_4_前台_作業區工作平台.jpg',
+    note:'現場以平板操作。用報工模擬器演示「入站→出站」，並帶到回報良品／不良品與線上重工的概念。',
+    viz:{type:'report'},
+    quiz:[
+      {q:'前台現場操作員報工，主要使用什麼裝置？',o:['桌上型電腦','行動平板','傳真機','紙本表單'],a:1,e:'前台大多以平板登入報工。'},
+      {q:'「線上重工」是什麼意思？',o:['直接報廢產品','把瑕疵品退回上一站製程重新製作','加班生產','更換模具'],a:1,e:'重工＝退回上一站重做，並輸入退回製程、原因與數量。'},
+      {q:'出站回報時，下列何者「必填」？',o:['客戶生日','超時原因（若超時）與良品／不良品數','設備購買日期','倉庫面積'],a:1,e:'回報良品/不良品數（含原因），超時需填超時原因。'},
+    ]
+  },
+  {
+    id:'t5', no:'5', zone:'前台', title:'生產前置作業', sub:'開工前的標準儀式',
+    slides:[11], info:'assets/資訊圖表_5_前台_生產前置作業.jpg',
+    note:'用檢核清單呈現「前置全部完成才可投產」。提醒前置動作選項由後台選單管理維護。',
+    viz:{type:'check', items:['上模 / 下模','調機','清料管','前置檢驗結果回報']},
+    quiz:[
+      {q:'下列何者屬於「生產前置作業」？',o:['上下模、調機、清料管','開立工單','列印生產日報','設定使用者權限'],a:0,e:'前置作業是投產前的準備動作與檢核。'},
+      {q:'前台的「生產前置作業動作」選項，在哪裡維護？',o:['後台 基本資料－選單管理','前台臨時新增','設備異常單','看板設定'],a:0,e:'前置動作、回報結果等選項由後台選單管理設定。'},
+    ]
+  },
+  {
+    id:'t6', no:'6', zone:'前台', title:'品質檢驗作業', sub:'三道防線把關品質',
+    slides:[12], info:'assets/資訊圖表_6_前台_品質檢驗作業.jpg',
+    note:'帶出「首件→巡檢→記錄不良」流程；用不良計數器演示不良原因與數量的回報。',
+    viz:{type:'defect'},
+    quiz:[
+      {q:'現場品質檢驗主要有哪兩種作業？',o:['首件檢查 與 日常巡檢','上模 與 下模','投產 與 撤單','點檢 與 保養'],a:0,e:'首件檢查＋日常巡檢構成現場品質防線。'},
+      {q:'檢出不良品時，現場要記錄什麼？',o:['只要記數量','不良原因 與 不良數量','客戶電話','設備型號'],a:1,e:'需同時記錄不良原因與不良數量。'},
+    ]
+  },
+  {
+    id:'t7', no:'7', zone:'前台', title:'設備與模具管理', sub:'生產工具的貼身保鑣',
+    slides:[13], info:'assets/資訊圖表_7_前台_設備與模具管理.jpg',
+    note:'重點：模具狀態＝「可用」才能在前台報工使用。用切換鈕示範狀態如何卡住報工。',
+    viz:{type:'mold'},
+    quiz:[
+      {q:'模具要能在前台報工使用，狀態必須是？',o:['維修中','可用','報廢','未建檔'],a:1,e:'狀態為「可用」的模具才能於前台報工選用。'},
+      {q:'設備／模具的日常把關，靠哪些單據？',o:['點檢（點檢項目）＋異常單＋保養／維修單','只有工單','只有報表','薪資單'],a:0,e:'點檢、異常單、保養/維修單共同維護設備與模具。'},
+      {q:'「移動記錄查詢」主要追蹤什麼？',o:['人員出勤','模具庫位移動','原料價格','客戶訂單'],a:1,e:'追蹤模具在不同庫位之間的移動紀錄。'},
+    ]
+  },
+];
+
+/* ---------------- NAV ---------------- */
+const nav = document.getElementById('nav');
+const main = document.getElementById('main');
+function buildNav(){
+  let h = `<button class="navItem" data-key="home"><span class="n">⌂</span><span>總覽 Home<small>影片總覽 · 課程簡介</small></span></button>`;
+  h += `<div class="grp">— 後台作業系統 —</div>`;
+  TOPICS.filter(t=>t.zone==='後台').forEach(t=>h+=navBtn(t));
+  h += `<div class="grp">— 前台作業系統 —</div>`;
+  TOPICS.filter(t=>t.zone==='前台').forEach(t=>h+=navBtn(t));
+  nav.innerHTML = h;
+  nav.querySelectorAll('.navItem').forEach(b=>b.onclick=()=>show(b.dataset.key));
+}
+const navBtn = t => `<button class="navItem" data-key="${t.id}"><span class="n">${t.no}</span><span>${t.title}<small>${t.sub}</small></span></button>`;
+function setActive(key){nav.querySelectorAll('.navItem').forEach(b=>b.classList.toggle('active',b.dataset.key===key));}
+
+/* ---------------- VIEWS ---------------- */
+function show(key){
+  setActive(key);
+  main.scrollTop=0;
+  if(key==='home'){ main.innerHTML = homeView(); wireHome(); return; }
+  const t = TOPICS.find(x=>x.id===key);
+  main.innerHTML = topicView(t);
+  wireTopic(t);
+}
+
+function homeView(){
+  let tl='';
+  TOPICS.forEach(t=>tl+=`<button class="navItem" data-key="${t.id}"><span class="n">${t.no}</span><span>${t.title}<small>${t.zone} · ${t.sub}</small></span></button>`);
+  return `
+  <h1 class="stageTitle chalk">課程總覽 <span class="tag">學生自學 + 課堂導引</span></h1>
+  <p class="stageSub">先看影片總覽建立全貌，再從左側 7 個教學重點逐一深入。右側工具列可隨時抽籤、計時、在畫面上用粉筆畫重點。</p>
+  <div class="home-grid">
+    <div class="box">
+      <div class="secLbl chalk"><span class="ic">🎬</span>影片總覽（學生自學用）</div>
+      <div id="ovSlot"></div>
+    </div>
+    <div class="box alt">
+      <div class="secLbl chalk"><span class="ic">🧭</span>七大教學重點</div>
+      <div class="tp-list" id="homeList">${tl}</div>
+    </div>
+  </div>
+  <div class="box" style="margin-top:18px">
+    <div class="secLbl chalk"><span class="ic">📺</span>教學影片（YouTube）</div>
+    <div id="ytSlot"></div>
+  </div>
+  <div class="box" style="margin-top:18px">
+    <div class="secLbl chalk"><span class="ic">📌</span>課程簡介投影片</div>
+    ${carouselHTML('home',[1,2,3,14,15])}
+  </div>`;
+}
+
+function topicView(t){
+  return `
+  <h1 class="stageTitle chalk">${t.title} <span class="tag">${t.zone} 板塊 ${t.no}</span></h1>
+  <p class="stageSub">${t.sub}</p>
+  <div class="tabs">
+    <button class="tab active" data-tab="s">📊 簡報輪播</button>
+    <button class="tab" data-tab="v">🧩 互動視覺化 ＋ ✍️ 形成性評量</button>
+    <button class="tab" data-tab="i">🖼️ 資訊圖表</button>
+  </div>
+  <div class="panel show" data-pane="s">
+    <div class="box">${carouselHTML(t.id,t.slides)}</div>
+  </div>
+  <div class="panel" data-pane="v">
+    <div class="duo">
+      <div class="box">
+        <div class="secLbl chalk"><span class="ic">🧩</span>互動視覺化</div>
+        <div id="viz-${t.id}"></div>
+        <div class="teacher-only tnote box alt" style="margin-top:14px;border-style:dashed">
+          <b class="chalk" style="color:var(--yellow)">教師提示：</b> ${t.note}
+        </div>
+      </div>
+      <div class="box alt">
+        <div class="secLbl chalk"><span class="ic">✍️</span>形成性評量 <span class="pill" id="score-${t.id}">0 / ${t.quiz.length}</span></div>
+        <div id="quiz-${t.id}"></div>
+      </div>
+    </div>
+  </div>
+  <div class="panel" data-pane="i">
+    <div class="box info-wrap">
+      <div class="secLbl chalk" style="align-self:flex-start"><span class="ic">🖼️</span>本重點資訊圖表（點圖放大）</div>
+      <img src="${t.info}" alt="${t.title} 資訊圖表" data-zoom>
+    </div>
+  </div>`;
+}
+
+/* ---------------- CAROUSEL ---------------- */
+const carState = {};
+function carouselHTML(key,pages){
+  carState[key]={i:0,pages};
+  return `
+  <div class="carousel">
+    <div class="stage-img"><img id="car-${key}" src="${SLIDE(pages[0])}" alt="投影片"></div>
+    <div class="carBar">
+      <button class="cbtn sm" data-car="${key}" data-d="-1">◀ 上一張</button>
+      <div class="dots" id="dots-${key}"></div>
+      <span class="dim" id="cnt-${key}" style="font-family:var(--font-head)">1 / ${pages.length}</span>
+      <button class="cbtn sm" data-car="${key}" data-d="1">下一張 ▶</button>
+    </div>
+  </div>`;
+}
+function renderDots(key){
+  const st=carState[key];const d=document.getElementById('dots-'+key);if(!d)return;
+  d.innerHTML=st.pages.map((_,i)=>`<button class="dot ${i===st.i?'on':''}" data-jump="${key}" data-i="${i}"></button>`).join('');
+}
+function carGo(key,delta,abs){
+  const st=carState[key];if(!st)return;
+  st.i = abs!=null ? abs : (st.i+delta+st.pages.length)%st.pages.length;
+  const img=document.getElementById('car-'+key);
+  img.style.opacity=0;
+  setTimeout(()=>{img.src=SLIDE(st.pages[st.i]);img.style.opacity=1;},120);
+  document.getElementById('cnt-'+key).textContent=`${st.i+1} / ${st.pages.length}`;
+  renderDots(key);
+}
+let playTimer=null; /* 已移除自動播放：簡報改為手動切換下一頁 */
+function wireCarousel(scope){
+  scope.querySelectorAll('[data-car]').forEach(b=>b.onclick=()=>carGo(b.dataset.car,+b.dataset.d));
+  scope.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>carGo(b.dataset.jump,null,+b.dataset.i));
+  scope.querySelectorAll('.stage-img img').forEach(i=>i.style.transition='opacity .12s');
+  Object.keys(carState).forEach(renderDots);
+}
+
+/* ---------------- WIRE HOME / TOPIC ---------------- */
+function stopPlay(){ if(playTimer){clearInterval(playTimer);playTimer=null;} }
+function wireHome(){
+  stopPlay();
+  document.querySelectorAll('#homeList .navItem').forEach(b=>b.onclick=()=>show(b.dataset.key));
+  renderVideos();
+  wireCarousel(main);
+}
+/* 教學影片（YouTube）欄位 */
+function ytId(u){
+  if(!u) return '';
+  const m=String(u).trim().match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/)|[?&]v=)([\w-]{11})/);
+  return m?m[1]:'';
+}
+function ytEmbed(id){return `<div class="ytbox"><iframe src="https://www.youtube.com/embed/${id}" title="教學影片" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture;web-share" allowfullscreen></iframe></div>`;}
+/* 影片槽：有 YouTube 網址就嵌入，沒有就放暫時占位圖（影片不放 GitHub，符合限制） */
+function videoSlot(url, placeholder, varName){
+  const id=ytId(url);
+  if(id) return ytEmbed(id)+`<p class="dim" style="font-size:13px;margin:10px 2px 0">已嵌入 YouTube 影片 ✓</p>`;
+  return `<div class="ytbox"><img src="${placeholder}" alt="影片（YouTube 待嵌入）" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></div>
+    <p class="dim" style="font-size:13px;margin:10px 2px 0">目前為暫時占位圖。把影片上傳 YouTube 後，將網址填入程式碼最上方的 <code>${varName}</code> 即會自動嵌入。</p>`;
+}
+function renderVideos(){
+  const ov=document.getElementById('ovSlot'); if(ov) ov.innerHTML=videoSlot(OVERVIEW_URL,'assets/影片總覽_placeholder.jpg','OVERVIEW_URL');
+  const yt=document.getElementById('ytSlot'); if(yt) yt.innerHTML=videoSlot(YOUTUBE_URL,'assets/教學影片_placeholder.jpg','YOUTUBE_URL');
+}
+function wireTopic(t){
+  stopPlay();
+  main.querySelectorAll('.tab').forEach(tab=>tab.onclick=()=>{
+    main.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    main.querySelectorAll('.panel').forEach(x=>x.classList.remove('show'));
+    tab.classList.add('active');
+    main.querySelector(`.panel[data-pane="${tab.dataset.tab}"]`).classList.add('show');
+    if(tab.dataset.tab!=='s') stopPlay();
+  });
+  wireCarousel(main);
+  renderViz(t);
+  renderQuiz(t);
+  main.querySelectorAll('[data-zoom]').forEach(img=>img.onclick=()=>openLightbox(img.src));
+}
+
+/* ---------------- QUIZ ---------------- */
+const quizState={};
+function renderQuiz(t){
+  const box=document.getElementById('quiz-'+t.id);
+  quizState[t.id]={done:new Set(),correct:0};
+  box.innerHTML = t.quiz.map((q,qi)=>`
+    <div class="q" data-q="${qi}">
+      <p class="qt"><span class="qn">Q${qi+1}.</span>${q.q}</p>
+      ${q.o.map((op,oi)=>`<button class="opt" data-qi="${qi}" data-oi="${oi}"><span class="k">${'ABCD'[oi]}</span>${op}</button>`).join('')}
+      <div class="explain" data-exp="${qi}">💡 ${q.e}</div>
+    </div>`).join('');
+  box.querySelectorAll('.opt').forEach(b=>b.onclick=()=>answer(t,+b.dataset.qi,+b.dataset.oi));
+  applyMode();
+}
+function answer(t,qi,oi){
+  const st=quizState[t.id]; if(st.done.has(qi)) return;
+  const q=t.quiz[qi];
+  const opts=main.querySelectorAll(`#quiz-${t.id} .opt[data-qi="${qi}"]`);
+  opts.forEach(o=>{o.classList.add('locked');
+    if(+o.dataset.oi===q.a)o.classList.add('correct');
+    if(+o.dataset.oi===oi && oi!==q.a)o.classList.add('wrong');
+  });
+  main.querySelector(`#quiz-${t.id} [data-exp="${qi}"]`).classList.add('show');
+  st.done.add(qi);
+  if(oi===q.a){st.correct++;toast('答對了！⭐');} else {toast('再想想 ✏️');}
+  document.getElementById('score-'+t.id).textContent=`${st.correct} / ${t.quiz.length}`;
+}
+/* teacher mode: reveal answers up front */
+function applyMode(){
+  const teacher = document.body.dataset.mode==='teacher';
+  TOPICS.forEach(t=>{
+    const box=document.getElementById('quiz-'+t.id); if(!box) return;
+    if(teacher){
+      t.quiz.forEach((q,qi)=>{
+        box.querySelectorAll(`.opt[data-qi="${qi}"]`).forEach(o=>{
+          o.classList.add('locked');
+          o.classList.toggle('correct',+o.dataset.oi===q.a);
+        });
+        box.querySelector(`[data-exp="${qi}"]`).classList.add('show');
+      });
+    }
+  });
+}
+
+/* ---------------- VIZ RENDERERS ---------------- */
+function renderViz(t){
+  const el=document.getElementById('viz-'+t.id); if(!el) return;
+  const v=t.viz;
+  if(v.type==='stack')  return vizStack(el,v);
+  if(v.type==='flow')   return vizFlow(el,v);
+  if(v.type==='oee')    return vizOEE(el);
+  if(v.type==='report') return vizReport(el);
+  if(v.type==='check')  return vizCheck(el,v);
+  if(v.type==='defect') return vizDefect(el);
+  if(v.type==='mold')   return vizMold(el);
+}
+function vizStack(el,v){
+  el.innerHTML = `<p class="dim" style="font-size:13.5px;margin:0 0 8px">點選每一層，理解「先設定什麼、再設定什麼」👇</p>
+    <div id="stk"></div><div class="detail box alt" id="stkD">點上方任一層看說明…</div>`;
+  const s=el.querySelector('#stk');
+  s.innerHTML=v.items.map((it,i)=>`<div class="brick" data-i="${i}"><span class="step">${i+1}</span>${it.t}</div>`).join('');
+  s.querySelectorAll('.brick').forEach(b=>b.onclick=()=>{
+    s.querySelectorAll('.brick').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');
+    el.querySelector('#stkD').innerHTML=v.items[+b.dataset.i].d;
+  });
+}
+function vizFlow(el,v){
+  let f='<div class="flow">';
+  v.steps.forEach((s,i)=>{f+=`<button class="node" data-i="${i}">${s.t}</button>`+(i<v.steps.length-1?'<span class="arrow">➜</span>':'');});
+  f+='</div><div class="detail box alt" id="flD">點上方任一步驟看說明…</div>';
+  el.innerHTML=f;
+  el.querySelectorAll('.node').forEach(b=>b.onclick=()=>{
+    el.querySelectorAll('.node').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');
+    el.querySelector('#flD').innerHTML=v.steps[+b.dataset.i].d;
+  });
+}
+function vizOEE(el){
+  el.innerHTML=`
+   <p class="dim" style="font-size:13.5px;margin:0 0 6px">拉動三個率，看 OEE 怎麼算出來：<b style="color:var(--chalk)">OEE = 稼動率 × 表現 × 良率</b></p>
+   ${['稼動率','表現','良率'].map((k,i)=>`
+     <div class="slider-row"><span>${k}</span>
+       <input type="range" min="40" max="100" value="${[90,85,98][i]}" data-oee="${i}">
+       <span data-ov="${i}" style="color:var(--yellow);text-align:right">${[90,85,98][i]}%</span></div>`).join('')}
+   <div class="oee-out" id="oeeOut">—</div><div class="oee-cap">整體設備效率 OEE</div>`;
+  const calc=()=>{
+    const vs=[...el.querySelectorAll('[data-oee]')].map(r=>+r.value);
+    el.querySelectorAll('[data-ov]').forEach((s,i)=>s.textContent=vs[i]+'%');
+    const oee=(vs[0]/100*vs[1]/100*vs[2]/100*100);
+    const out=el.querySelector('#oeeOut');out.textContent=oee.toFixed(1)+'%';
+    out.style.color = oee>=85?'var(--green)':oee>=60?'var(--yellow)':'var(--pink)';
+  };
+  el.querySelectorAll('[data-oee]').forEach(r=>r.oninput=calc);calc();
+}
+function vizReport(el){
+  el.innerHTML=`<p class="dim" style="font-size:13.5px;margin:0 0 8px">模擬現場一筆報工：入站 → 生產 → 出站回報 👇</p>
+   <div class="flow" style="margin-bottom:10px">
+     <button class="cbtn y" id="rIn">① 入站</button><span class="arrow">➜</span>
+     <button class="cbtn b" id="rOut" disabled>② 出站回報</button><span class="arrow">➜</span>
+     <button class="cbtn p" id="rFin" disabled>③ 結束生產</button>
+   </div>
+   <div class="cnt-row"><span>良品數</span><div class="stepper"><button class="cbtn sm" data-g="-1">−</button><span class="v" id="good">0</span><button class="cbtn sm" data-g="1">＋</button></div></div>
+   <div class="cnt-row"><span>不良品數</span><div class="stepper"><button class="cbtn sm" data-b="-1">−</button><span class="v" id="bad" style="color:var(--pink)">0</span><button class="cbtn sm" data-b="1">＋</button></div></div>
+   <div class="detail box alt" id="rD">尚未入站。點「① 入站」開始。</div>`;
+  let st='idle',good=0,bad=0;
+  const D=el.querySelector('#rD');
+  const upd=()=>{el.querySelector('#good').textContent=good;el.querySelector('#bad').textContent=bad;};
+  el.querySelector('#rIn').onclick=()=>{st='run';el.querySelector('#rOut').disabled=false;D.innerHTML='<b>生產中…</b> 用 ＋／− 回報良品與不良品數量，再按「出站回報」。';toast('已入站 ▶');};
+  el.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{if(st==='idle')return;good=Math.max(0,good+ +b.dataset.g);upd();});
+  el.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{if(st==='idle')return;bad=Math.max(0,bad+ +b.dataset.b);upd();});
+  el.querySelector('#rOut').onclick=()=>{el.querySelector('#rFin').disabled=false;D.innerHTML=`出站回報：良品 <b>${good}</b>、不良 <b style="color:var(--pink)">${bad}</b>（不良需選原因）。可「結束生產」或「繼續生產」。`;};
+  el.querySelector('#rFin').onclick=()=>{D.innerHTML=`✅ 已結束生產。若仍有未完成數量，需重新入站；選「繼續生產」則自動建立 <b>WIP</b> 不需重新入站。`;toast('生產批已結束 ✅');};
+}
+function vizCheck(el,v){
+  el.innerHTML=`<p class="dim" style="font-size:13.5px;margin:0 0 8px">完成所有前置動作，才可投產 👇</p>
+    <div id="ck"></div>
+    <div class="progress"><i id="ckBar"></i></div>
+    <div class="detail" id="ckD" style="text-align:center;font-family:var(--font-head);font-size:20px">尚未完成（0/${v.items.length}）</div>`;
+  const wrap=el.querySelector('#ck');
+  wrap.innerHTML=v.items.map((it,i)=>`<div class="chk" data-i="${i}"><span class="mk"></span>${it}</div>`).join('');
+  const set=new Set();
+  wrap.querySelectorAll('.chk').forEach(c=>c.onclick=()=>{
+    const i=+c.dataset.i;
+    if(set.has(i)){set.delete(i);c.classList.remove('on');c.querySelector('.mk').textContent='';}
+    else{set.add(i);c.classList.add('on');c.querySelector('.mk').textContent='✓';}
+    const pct=set.size/v.items.length*100;
+    el.querySelector('#ckBar').style.width=pct+'%';
+    const d=el.querySelector('#ckD');
+    if(set.size===v.items.length){d.innerHTML='🚀 前置完成，<span style="color:var(--green)">可投產！</span>';toast('前置完成，可投產 🚀');}
+    else d.textContent=`尚未完成（${set.size}/${v.items.length}）`;
+  });
+}
+function vizDefect(el){
+  const reasons=['刮傷','變形','尺寸不符','髒污'];
+  el.innerHTML=`<p class="dim" style="font-size:13.5px;margin:0 0 8px">三道防線：點步驟看說明；下方計數不良原因與數量 👇</p>
+    <div class="flow" style="margin-bottom:10px">
+      <button class="node" data-i="0">首件檢查</button><span class="arrow">➜</span>
+      <button class="node" data-i="1">日常巡檢</button><span class="arrow">➜</span>
+      <button class="node" data-i="2">記錄不良</button></div>
+    <div class="detail box alt" id="dfD">點步驟看說明…</div>
+    <div style="margin-top:10px">${reasons.map((r,i)=>`<div class="cnt-row"><span>${r}</span><div class="stepper"><button class="cbtn sm" data-r="${i}" data-d="-1">−</button><span class="v" data-rv="${i}">0</span><button class="cbtn sm" data-r="${i}" data-d="1">＋</button></div></div>`).join('')}</div>
+    <div class="detail" style="text-align:center;font-family:var(--font-head);font-size:20px">不良總數：<span id="dfTot" style="color:var(--pink)">0</span></div>`;
+  const txt=['<b>首件檢查</b>：每批開工先驗第一件，確認規格無誤才量產。','<b>日常巡檢</b>：生產中定時抽檢，及早攔截異常。','<b>記錄不良</b>：選擇不良原因並輸入數量，回寫系統供分析。'];
+  el.querySelectorAll('.node').forEach(b=>b.onclick=()=>{el.querySelectorAll('.node').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');el.querySelector('#dfD').innerHTML=txt[+b.dataset.i];});
+  const counts=[0,0,0,0];
+  el.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const i=+b.dataset.r;counts[i]=Math.max(0,counts[i]+ +b.dataset.d);el.querySelector(`[data-rv="${i}"]`).textContent=counts[i];el.querySelector('#dfTot').textContent=counts.reduce((a,c)=>a+c,0);});
+}
+function vizMold(el){
+  el.innerHTML=`<p class="dim" style="font-size:13.5px;margin:0 0 8px">模具狀態＝「可用」才能報工。切換看看 👇</p>
+    <div class="flow" style="margin-bottom:12px">
+      <button class="node" data-i="0">日常點檢</button><span class="arrow">➜</span>
+      <button class="node" data-i="1">異常單</button><span class="arrow">➜</span>
+      <button class="node" data-i="2">保養／維修單</button><span class="arrow">➜</span>
+      <button class="node" data-i="3">庫位移動</button></div>
+    <div class="detail box alt" id="mD">點步驟看說明…</div>
+    <div class="cnt-row" style="margin-top:12px"><span>模具狀態</span>
+      <button class="cbtn y" id="mToggle">🟢 可用</button></div>
+    <div style="text-align:center;margin-top:8px"><button class="cbtn" id="mReport">在前台報工選用此模具</button></div>
+    <div class="detail" id="mR" style="text-align:center"></div>`;
+  const txt=['<b>日常點檢</b>：依設定的項目與頻率檢查設備／模具。','<b>異常單</b>：發現異常時開單記錄。','<b>保養／維修單</b>：填寫保養或維修內容（前台操作）。','<b>庫位移動</b>：追蹤模具在不同庫位之間的移動紀錄。'];
+  el.querySelectorAll('.node').forEach(b=>b.onclick=()=>{el.querySelectorAll('.node').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');el.querySelector('#mD').innerHTML=txt[+b.dataset.i];});
+  let usable=true;const tg=el.querySelector('#mToggle');
+  tg.onclick=()=>{usable=!usable;tg.textContent=usable?'🟢 可用':'🔧 維修中';tg.className='cbtn '+(usable?'y':'p');};
+  el.querySelector('#mReport').onclick=()=>{el.querySelector('#mR').innerHTML=usable?'✅ 狀態為「可用」，<span style="color:var(--green)">可正常報工。</span>':'⛔ 狀態為「維修中」，<span style="color:var(--pink)">無法報工，請先完成維修。</span>';};
+}
+
+/* ---------------- MODE ---------------- */
+const modeSwitch=document.getElementById('modeSwitch');
+modeSwitch.onclick=()=>{
+  const teacher=document.body.dataset.mode==='teacher';
+  document.body.dataset.mode=teacher?'student':'teacher';
+  document.getElementById('modeKnob').textContent=teacher?'生':'師';
+  document.getElementById('modeLbl').textContent=teacher?'學生模式':'教師模式';
+  const active=nav.querySelector('.navItem.active');
+  if(active) show(active.dataset.key); // re-render to apply answer visibility
+  toast(teacher?'切換為 學生模式 ✏️':'切換為 教師模式 🍎');
+};
+
+/* ---------------- TOOLS: popovers ---------------- */
+function bindPop(fab,pop){
+  fab.onclick=()=>{const open=pop.classList.contains('show');closeAllPops();if(!open){pop.classList.add('show');fab.classList.add('on');}};
+  pop.querySelector('[data-close]').onclick=()=>{pop.classList.remove('show');fab.classList.remove('on');};
+}
+function closeAllPops(){document.querySelectorAll('.popover').forEach(p=>p.classList.remove('show'));document.querySelectorAll('.fab').forEach(f=>{if(f.id!=='fabPen')f.classList.remove('on');});}
+bindPop(document.getElementById('fabLotto'),document.getElementById('popLotto'));
+bindPop(document.getElementById('fabTimer'),document.getElementById('popTimer'));
+
+/* ---------------- LOTTERY ---------------- */
+const lottoList=document.getElementById('lottoList');
+const defaultRoster=()=>Array.from({length:30},(_,i)=>`${i+1} 號`).join('\n');
+lottoList.value=defaultRoster();
+let drawn=[];
+document.getElementById('lottoReset').onclick=()=>{lottoList.value=defaultRoster();drawn=[];document.getElementById('lottoOut').textContent='— 名單已重設 —';};
+document.getElementById('lottoGo').onclick=()=>{
+  let names=lottoList.value.split('\n').map(s=>s.trim()).filter(Boolean);
+  const noRep=document.getElementById('lottoNoRepeat').checked;
+  let pool=noRep?names.filter(n=>!drawn.includes(n)):names;
+  if(pool.length===0){toast('名單抽完囉！按重設 🔄');return;}
+  const out=document.getElementById('lottoOut');out.classList.add('spin');
+  let n=0;const spins=18+Math.floor(Math.random()*8);
+  const iv=setInterval(()=>{
+    out.textContent=pool[Math.floor(Math.random()*pool.length)];
+    if(++n>=spins){clearInterval(iv);const pick=pool[Math.floor(Math.random()*pool.length)];
+      out.textContent='🎉 '+pick;out.classList.remove('spin');if(noRep)drawn.push(pick);}
+  },70);
+};
+
+/* ---------------- TIMER ---------------- */
+let tTotal=300,tLeft=300,tIv=null;
+const tDisp=document.getElementById('tDisp');
+const fmt=s=>`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+function tRender(){tDisp.textContent=fmt(tLeft);tDisp.classList.toggle('warn',tLeft<=10&&tLeft>0);}
+function tStop(){if(tIv){clearInterval(tIv);tIv=null;}}
+document.querySelectorAll('#popTimer [data-min]').forEach(b=>b.onclick=()=>{tStop();tTotal=tLeft=+b.dataset.min*60;tDisp.classList.remove('warn');tRender();});
+document.querySelectorAll('#popTimer [data-add]').forEach(b=>b.onclick=()=>{tLeft=Math.max(0,tLeft+ +b.dataset.add);tTotal=Math.max(tTotal,tLeft);tRender();});
+document.getElementById('tStart').onclick=()=>{if(tIv||tLeft<=0)return;tIv=setInterval(()=>{tLeft--;tRender();if(tLeft<=0){tStop();tDisp.textContent='00:00';tDisp.classList.remove('warn');beep();toast('時間到！⏰');}},1000);};
+document.getElementById('tPause').onclick=tStop;
+document.getElementById('tReset').onclick=()=>{tStop();tLeft=tTotal;tDisp.classList.remove('warn');tRender();};
+tRender();
+function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)();const o=a.createOscillator();const g=a.createGain();o.connect(g);g.connect(a.destination);o.type='sine';o.frequency.value=880;g.gain.value=.2;o.start();let t=0;const beat=()=>{t++;g.gain.value=t%2?0.0001:.2;if(t<6)setTimeout(beat,180);else{o.stop();a.close();}};beat();}catch(e){}}
+
+/* ---------------- PEN ---------------- */
+const cv=document.getElementById('penCanvas'),ctx=cv.getContext('2d');
+let penColor='#f4f1e7',penW=4,erasing=false,drawing=false,last=null;
+function fitCanvas(){const r=window.devicePixelRatio||1;const img=ctx.getImageData?null:null;cv.width=innerWidth*r;cv.height=innerHeight*r;cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px';ctx.scale(r,r);ctx.lineCap='round';ctx.lineJoin='round';}
+fitCanvas();addEventListener('resize',()=>{const d=cv.toDataURL();fitCanvas();const im=new Image();im.onload=()=>ctx.drawImage(im,0,0,innerWidth,innerHeight);im.src=d;});
+const fabPen=document.getElementById('fabPen');
+fabPen.onclick=()=>{const on=document.body.classList.toggle('pen-active');fabPen.classList.toggle('on',on);};
+document.getElementById('penClose').onclick=()=>{document.body.classList.remove('pen-active');fabPen.classList.remove('on');};
+document.getElementById('penClear').onclick=()=>ctx.clearRect(0,0,cv.width,cv.height);
+document.getElementById('penErase').onclick=function(){erasing=!erasing;this.classList.toggle('on',erasing);this.textContent=erasing?'🧽 擦除中':'🧽 橡皮擦';};
+const widths=[2,4,8,14],wl=['細','中','粗','特粗'];let wi=1;
+document.getElementById('penWidth').onclick=function(){wi=(wi+1)%widths.length;penW=widths[wi];this.textContent='● '+wl[wi];};
+document.querySelectorAll('.chalk-stick').forEach(s=>s.onclick=()=>{document.querySelectorAll('.chalk-stick').forEach(x=>x.classList.remove('sel'));s.classList.add('sel');penColor=s.dataset.color;erasing=false;const e=document.getElementById('penErase');e.classList.remove('on');e.textContent='🧽 橡皮擦';});
+const pos=e=>{const t=e.touches?e.touches[0]:e;return{x:t.clientX,y:t.clientY};};
+function start(e){if(!document.body.classList.contains('pen-active'))return;drawing=true;last=pos(e);e.preventDefault();}
+function move(e){if(!drawing)return;const p=pos(e);ctx.globalCompositeOperation=erasing?'destination-out':'source-over';ctx.strokeStyle=penColor;ctx.lineWidth=erasing?penW*4:penW;ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.stroke();
+  if(!erasing){ctx.globalAlpha=.25;ctx.lineWidth=penW*1.7;ctx.stroke();ctx.globalAlpha=1;} last=p;e.preventDefault();}
+function end(){drawing=false;}
+cv.addEventListener('mousedown',start);cv.addEventListener('mousemove',move);addEventListener('mouseup',end);
+cv.addEventListener('touchstart',start,{passive:false});cv.addEventListener('touchmove',move,{passive:false});cv.addEventListener('touchend',end);
+
+/* ---------------- LIGHTBOX / TOAST ---------------- */
+const lb=document.getElementById('lightbox');
+function openLightbox(src){document.getElementById('lbImg').src=src;lb.classList.add('show');}
+lb.onclick=()=>lb.classList.remove('show');
+let toastT;
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),1600);}
+
+/* ---------------- INIT ---------------- */
+buildNav();
+show('home');
+</script>
+</body>
+</html>
